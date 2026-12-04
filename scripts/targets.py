@@ -127,7 +127,7 @@ def _check_choice(value: Any, choices: tuple[str, ...], where: str, errors: list
 
 
 def _check_relative_path(
-    value: Any, pattern: re.Pattern[str], where: str, errors: list[str]
+    value: Any, pattern: re.Pattern[str], where: str, errors: list[str], *, allow_parent: bool = False
 ) -> bool:
     if not isinstance(value, str) or not value:
         errors.append(f"{where}: must be a non-empty string")
@@ -136,7 +136,10 @@ def _check_relative_path(
         errors.append(f"{where}: contains characters outside {pattern.pattern} (got {value!r})")
         return False
     path = PurePosixPath(value)
-    if path.is_absolute() or ".." in path.parts:
+    if path.is_absolute():
+        errors.append(f"{where}: must be a relative path (got {value!r})")
+        return False
+    if not allow_parent and ".." in path.parts:
         errors.append(f"{where}: must be a relative path without '..' (got {value!r})")
         return False
     return True
@@ -264,7 +267,9 @@ def _validate_zephyr_west(build: dict[str, Any], where: str, errors: list[str]) 
             else:
                 errors.append(f"{at}.name: must be lowercase letters and digits joined by single hyphens (got {name!r})")
         if "app" in product:
-            _check_relative_path(product["app"], MANIFEST_PATTERN, f"{at}.app", errors)
+            # `app` is relative to zephyrproject/realtek-app; `..` reaches other west projects.
+            _check_relative_path(product["app"], MANIFEST_PATTERN, f"{at}.app", errors,
+                                 allow_parent=True)
         if "board" in product and not (isinstance(product["board"], str) and BOARD_PATTERN.match(product["board"])):
             errors.append(f"{at}.board: must be a Zephyr board name (got {product['board']!r})")
         if "cmake_args" in product:

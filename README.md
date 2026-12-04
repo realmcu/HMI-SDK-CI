@@ -61,7 +61,7 @@ Unknown fields and duplicate keys are errors, so a misspelt field cannot be sile
 | `builder` | `build` fields |
 | --- | --- |
 | `hmi-west` | `profile`: `quick` (bank 0 only) or `full` (all four modes). Runs the manifest repository's `scripts/verify_dashboard.py`. |
-| `zephyr-west` | `products`: list of `name`, `app` (relative to `zephyrproject/realtek-app`), `board`, optional `cmake_args` (`-DNAME=value`) and `workarounds`. Optional `workarounds` for the whole target. Runs the SDK's `fetch_assets.py`, then `west build -b <board> -p always` in each `app` directory and requires `bin/app_MP-*.bin`. The worst product decides the result. |
+| `zephyr-west` | `products`: list of `name`, `app` (relative to `zephyrproject/realtek-app`; `..` reaches another west project of the same workspace, such as the `dashboard` application at the workspace root), `board`, optional `cmake_args` (`-DNAME=value`) and `workarounds`. Optional `workarounds` for the whole target. Runs the SDK's `fetch_assets.py`, then `west build -b <board> -p always` in each `app` directory and requires `bin/app_MP-*.bin`. The worst product decides the result. |
 
 | `toolchain` key | Versions |
 | --- | --- |

@@ -155,6 +155,15 @@ def test_missing_app_directory_fails_that_product(sdk):
     assert code == 1 and summary["modes"]["app"]["message"].startswith("application directory not found")
 
 
+def test_app_outside_the_sdk_builds(sdk):
+    workspace, _ = sdk
+    (workspace / "dashboard").mkdir()
+    build = copy.deepcopy(BUILD)
+    build["products"][0]["app"] = "../../dashboard"
+    code, summary, _ = run(sdk, FakeRunner(), build)
+    assert code == 0 and summary["modes"]["app"]["status"] == "PASS"
+
+
 def test_asset_failure_is_environment_error(sdk):
     code, summary, _ = run(sdk, FakeRunner(assets=1))
     assert code == 2 and summary["result"] == "ERROR"
@@ -198,6 +207,13 @@ def test_valid_zephyr_target():
     assert parsed.build["products"][1]["workarounds"] == ["d11-skip-version-generation"]
 
 
+def test_zephyr_app_may_leave_the_sdk_directory():
+    build = copy.deepcopy(BUILD)
+    build["products"][0]["app"] = "../../dashboard"
+    (parsed,) = parse_targets({"schema_version": 1, "targets": [{**copy.deepcopy(TARGET), "build": build}]})
+    assert parsed.build["products"][0]["app"] == "../../dashboard"
+
+
 def test_customer_target_must_not_use_workarounds():
     errors = errors_of(tier="customer")
     assert any("customer targets must not use workarounds" in e for e in errors)
@@ -214,7 +230,7 @@ def product(**changes):
         ({"products": []}, ".build.products: must be a non-empty list"),
         ({"products": [product(name="P")]}, ".name: must be lowercase"),
         ({"products": [product(), product()]}, "duplicate name 'p'"),
-        ({"products": [product(app="../x")]}, ".app: must be a relative path"),
+        ({"products": [product(app="/abs/x")]}, ".app: must be a relative path"),
         ({"products": [product(board="RTL")]}, ".board: must be a Zephyr board name"),
         ({"products": [product(cmake_args=["FOO=1"])]}, "must be -DNAME=value"),
         ({"products": [product(cmake_args=["-DENABLE_GENERATE_VERSION=OFF"])]}, "declare it under workarounds"),
